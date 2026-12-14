@@ -1,15 +1,23 @@
 import { mkdir, readDir, readTextFile, remove, writeTextFile } from '@tauri-apps/plugin-fs'
 import { open } from '@tauri-apps/plugin-dialog'
-import { appDataDir, homeDir, join } from '@tauri-apps/api/path'
 import { platform } from '@tauri-apps/plugin-os'
 import { openPath } from '@tauri-apps/plugin-opener'
+import { appDataDir, dirname, homeDir, join } from '@tauri-apps/api/path'
 
 export async function getSnippetsFolder(): Promise<string> {
     const currentPlatform = await platform()
-    const baseFolder = currentPlatform === 'linux' ? await homeDir() : await appDataDir()
-    return join(baseFolder, ...(currentPlatform === 'linux'
-        ? ['.config', 'Code', 'User', 'snippets']
-        : ['Code', 'User', 'snippets']))
+
+    if (currentPlatform === 'linux') {
+        const baseFolder = await homeDir()
+        return join(baseFolder, '.config', 'Code', 'User', 'snippets')
+    }
+
+    const rawAppData = await appDataDir()
+    const baseFolder = currentPlatform === 'windows'
+        ? await dirname(rawAppData) // parent dir de appDataDir (ej. ...\AppData\Roaming)
+        : rawAppData
+
+    return join(baseFolder, 'Code', 'User', 'snippets')
 }
 
 export async function getSnippetFiles(folder = ''): Promise<{ path: string, files: string[] }> {
